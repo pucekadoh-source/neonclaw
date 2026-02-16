@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEONCLAW | SYSTEM OVERLOAD</title>
+    <style>
+        /* --- FONT & RESET --- */
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+        :root {
+            --bg: #050505;
+            --neon: #00ff41;
+            --neon-dim: #004d1a;
+            --alert: #ff3333;
+            --warn: #ffcc00;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Share Tech Mono', monospace; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--neon);
+            height: 100vh;
+            overflow: hidden;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        /* --- CRT EFFECT LAYERS --- */
+        .scanlines {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 3px, 3px 100%;
+            pointer-events: none; z-index: 999;
+        }
+        
+        .flicker {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 255, 65, 0.02);
+            opacity: 0; z-index: 998; pointer-events: none;
+            animation: flicker 0.1s infinite;
+        }
+
+        @keyframes flicker { 0% { opacity: 0.02; } 50% { opacity: 0.05; } 100% { opacity: 0.02; } }
+
+        /* --- LAYOUT GRID --- */
+        .grid-container {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            grid-template-rows: 60px 1fr 150px 40px; /* Header - Main - Logs - Footer */
+            height: 100vh;
+            gap: 5px;
+            padding: 10px;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* --- TACTICAL PANEL BORDERS --- */
+        .box {
+            border: 1px solid var(--neon-dim);
+            background: rgba(0, 10, 0, 0.8);
+            position: relative;
+            padding: 10px;
+            display: flex; flex-direction: column;
+        }
+        
+        /* Sudut-sudut Taktis (The "Corner" Look) */
+        .box::before, .box::after {
+            content: ''; position: absolute; width: 10px; height: 10px;
+            border: 2px solid var(--neon); transition: all 0.3s;
+        }
+        .box::before { top: -1px; left: -1px; border-right: none; border-bottom: none; }
+        .box::after { bottom: -1px; right: -1px; border-left: none; border-top: none; }
+        
+        .box:hover::before, .box:hover::after { width: 100%; height: 100%; opacity: 0.5; }
+
+        .title {
+            background: var(--neon); color: #000; padding: 2px 8px;
+            font-weight: bold; font-size: 0.9rem; margin-bottom: 10px;
+            display: flex; justify-content: space-between;
+        }
+
+        /* --- HEADER --- */
+        .header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--neon); }
+        .brand { font-size: 2rem; letter-spacing: 5px; display: flex; align-items: center; gap: 15px; text-shadow: 0 0 10px var(--neon); }
+        .top-stats { display: flex; gap: 30px; font-size: 0.8rem; }
+        .stat-blink { animation: blink 1s infinite; color: var(--warn); }
+
+        /* --- LEFT COLUMN --- */
+        .col-left { grid-row: 2 / 4; display: flex; flex-direction: column; gap: 5px; }
+        
+        .data-row { display: flex; justify-content: space-between; border-bottom: 1px dotted var(--neon-dim); padding: 2px 0; font-size: 0.8rem; }
+        .bar-wrap { width: 100%; height: 5px; background: #111; margin-top: 2px; }
+        .bar-fill { height: 100%; background: var(--neon); width: 50%; }
+
+        /* --- CENTER MAP --- */
+        .col-center { grid-row: 2 / 3; position: relative; border: 1px solid var(--neon-dim); overflow: hidden; }
+        
+        /* Matrix Rain Background */
+        #matrix-bg { position: absolute; top:0; left:0; width:100%; height:100%; opacity: 0.3; }
+
+        /* The "Eye" */
+        .central-eye {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; z-index: 5;
+        }
+        .eye-circle {
+            width: 200px; height: 200px; border: 2px dashed var(--neon); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            animation: spin 10s linear infinite; box-shadow: 0 0 30px var(--neon-dim);
+        }
+        .eye-core {
+            width: 180px; height: 180px; background: rgba(0, 255, 65, 0.1); border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            backdrop-filter: blur(5px);
+        }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* --- RIGHT COLUMN --- */
+        .col-right { grid-row: 2 / 4; display: flex; flex-direction: column; gap: 5px; }
+        .node-list { list-style: none; font-size: 0.75rem; height: 100%; overflow: hidden; }
+        .node-list li { padding: 2px 0; color: #aaa; }
+        .node-list li span { color: var(--neon); margin-right: 5px; }
+
+        /* --- BOTTOM LOGS --- */
+        .bottom-logs {
+            grid-column: 2 / 3; grid-row: 3 / 4;
+            background: #000; border: 1px solid var(--neon);
+            padding: 10px; overflow-y: auto; font-size: 0.85rem;
+        }
+        .log-entry { margin-bottom: 3px; }
+        .log-time { color: #888; margin-right: 10px; }
+
+        /* --- FOOTER / TICKER --- */
+        .footer {
+            grid-column: 1 / -1; grid-row: 4 / 5;
+            background: var(--neon); color: #000;
+            display: flex; align-items: center; overflow: hidden;
+            font-weight: bold; font-size: 1.1rem;
+        }
+        .marquee { white-space: nowrap; animation: scroll 20s linear infinite; }
+        @keyframes scroll { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+
+        /* --- BUTTON --- */
+        .deploy-btn {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #000; color: var(--neon); border: 2px solid var(--neon);
+            padding: 10px 40px; font-size: 1.2rem; cursor: pointer;
+            letter-spacing: 3px; font-weight: bold; z-index: 20;
+            box-shadow: 0 0 20px var(--neon); transition: 0.2s;
+        }
+        .deploy-btn:hover { background: var(--neon); color: #000; box-shadow: 0 0 40px var(--neon); }
+
+        @media (max-width: 900px) {
+            .grid-container { grid-template-columns: 1fr; grid-template-rows: auto; display: flex; flex-direction: column; overflow-y: auto; }
+            .col-center { height: 300px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="scanlines"></div>
+    <div class="flicker"></div>
+
+    <div class="grid-container">
+        <header class="header">
+            <div class="brand">
+                <svg width="40" height="40" viewBox="0 0 100 100" fill="none" stroke="var(--neon)" stroke-width="5">
+                    <path d="M20 20 L30 80 L50 90 L70 80 L80 20 M50 90 L50 10" />
+                </svg>
+                NEONCLAW_OPS
+            </div>
+            <div class="top-stats">
+                <div>DEFCON: <span style="color:red">1</span></div>
+                <div>ENCRYPTION: <span style="color:var(--neon)">AES-256</span></div>
+                <div class="stat-blink">LIVE UPLINK</div>
+            </div>
+        </header>
+
+        <aside class="col-left">
+            <div class="box" style="flex: 1;">
+                <div class="title">SYSTEM VITALS <span>[A-01]</span></div>
+                <div class="data-row"><span>CPU CORE 0</span><span id="cpu0">12%</span></div>
+                <div class="bar-wrap"><div class="bar-fill" id="bar0"></div></div>
+                
+                <div class="data-row"><span>CPU CORE 1</span><span id="cpu1">45%</span></div>
+                <div class="bar-wrap"><div class="bar-fill" id="bar1"></div></div>
+                
+                <div class="data-row"><span>CPU CORE 2</span><span id="cpu2">88%</span></div>
+                <div class="bar-wrap"><div class="bar-fill" id="bar2" style="background:orange"></div></div>
+
+                <div class="data-row" style="margin-top:15px"><span>GPU TEMP</span><span>64°C</span></div>
+                <div class="data-row"><span>VOLTAGE</span><span>1.21V</span></div>
+                <div class="data-row"><span>FAN SPEED</span><span>3200 RPM</span></div>
+            </div>
+
+            <div class="box" style="flex: 1;">
+                <div class="title">SECURE WALLETS</div>
+                <div class="data-row"><span>BASE MAIN</span><span>5.4 ETH</span></div>
+                <div class="data-row"><span>SOLANA AGENT</span><span>12 SOL</span></div>
+                <div class="data-row"><span>GAS TANK</span><span>0.2 ETH</span></div>
+                <br>
+                <div style="font-size:0.7rem; color:#888; word-break:break-all;">
+                    0x71C...9e21 [CONNECTED]<br>
+                    0x99A...b11F [IDLE]
+                </div>
+            </div>
+        </aside>
+
+        <main class="col-center">
+            <canvas id="matrix-bg"></canvas>
+            
+            <div class="central-eye">
+                <div class="eye-circle">
+                    <div class="eye-core">
+                        <svg width="100" height="100" viewBox="0 0 100 100" fill="none" stroke="var(--neon)" stroke-width="2">
+                            <path d="M30 20 L40 60 L50 80 L60 60 L70 20" />
+                            <circle cx="50" cy="50" r="30" stroke-dasharray="5 5">
+                                <animateTransform attributeName="transform" type="rotate" from="360 50 50" to="0 50 50" dur="5s" repeatCount="indefinite"/>
+                            </circle>
+                        </svg>
+                    </div>
+                </div>
+                <div style="margin-top: 20px; font-weight: bold; background:black; display:inline-block; padding:5px;">
+                    STATUS: <span id="main-status">IDLE</span>
+                </div>
+            </div>
+
+            <button class="deploy-btn" onclick="activateMassive()">ACTIVATE AGENT</button>
+        </main>
+
+        <div class="bottom-logs" id="console-log">
+            <div class="log-entry"><span class="log-time">14:00:01</span> System booted successfully.</div>
+            <div class="log-entry"><span class="log-time">14:00:02</span> Connected to Base RPC Endpoint.</div>
+            <div class="log-entry"><span class="log-time">14:00:05</span> Waiting for manual trigger...</div>
+        </div>
+
+        <aside class="col-right">
+            <div class="box" style="height: 50%;">
+                <div class="title">ACTIVE NODES</div>
+                <ul class="node-list" id="node-list">
+                    </ul>
+            </div>
+            <div class="box" style="flex:1;">
+                <div class="title">ENCRYPTED STREAM</div>
+                <div style="font-size:0.7rem; color:var(--neon-dim); word-break:break-all; overflow:hidden;" id="hex-dump">
+                    </div>
+            </div>
+        </aside>
+
+        <footer class="footer">
+            <div class="marquee">
+                /// WARNING: UNAUTHORIZED ACCESS PROHIBITED /// NEONCLAW PROTOCOL V3.0 READY /// BASE CHAIN GAS: 0.003 GWEI /// AI MODEL: LUNA-1 ONLINE /// TARGET ACQUIRED ///
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        /* --- MATRIX RAIN EFFECT --- */
+        const canvas = document.getElementById('matrix-bg');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight; // Approx height of center panel
+
+        const chars = "0123456789ABCDEFNEONCLAW";
+        const drops = Array(Math.floor(canvas.width / 14)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#00ff41";
+            ctx.font = "12px monospace";
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * 14, drops[i] * 14);
+                if (drops[i] * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        /* --- RANDOM DATA GENERATORS --- */
+        // CPU Bars
+        setInterval(() => {
+            for(let i=0; i<3; i++) {
+                let val = Math.floor(Math.random() * 100);
+                document.getElementById('cpu'+i).innerText = val + "%";
+                document.getElementById('bar'+i).style.width = val + "%";
+            }
+        }, 800);
+
+        // Active Nodes List
+        const nodes = document.getElementById('node-list');
+        const locations = ["US-EAST", "SG-ASIA", "EU-GER", "JP-TOK", "BRA-SAO"];
+        setInterval(() => {
+            let ip = `192.168.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`;
+            let loc = locations[Math.floor(Math.random() * locations.length)];
+            let li = document.createElement('li');
+            li.innerHTML = `<span>[LINK]</span> ${ip} <span style="float:right">${loc}</span>`;
+            nodes.prepend(li);
+            if(nodes.children.length > 15) nodes.lastChild.remove();
+        }, 1000);
+
+        // Hex Dump
+        const hexBox = document.getElementById('hex-dump');
+        setInterval(() => {
+            let hex = "";
+            for(let i=0; i<50; i++) hex += Math.random().toString(16).substr(2, 2) + " ";
+            hexBox.innerText = hex + hexBox.innerText.substr(0, 500);
+        }, 100);
+
+        /* --- ACTIVATION LOGIC --- */
+        function activateMassive() {
+            const btn = document.querySelector('.deploy-btn');
+            const status = document.getElementById('main-status');
+            const logBox = document.getElementById('console-log');
+            
+            btn.disabled = true;
+            btn.innerText = "DEPLOYING...";
+            btn.style.background = "red";
+            btn.style.borderColor = "red";
+            
+            status.innerText = "DEPLOYING";
+            status.style.color = "red";
+            status.style.animation = "blink 0.2s infinite";
+
+            const steps = [
+                "Bypassing firewall...",
+                "Injecting smart contract payload...",
+                "Optimizing gas fees (Layer 2)...",
+                "Minting Agent ID Token...",
+                "Establishing neural link with Farcaster...",
+                "NEONCLAW AGENT IS NOW LIVE."
+            ];
+
+            let i = 0;
+            let interval = setInterval(() => {
+                if(i < steps.length) {
+                    let div = document.createElement('div');
+                    div.className = 'log-entry';
+                    div.innerHTML = `<span class="log-time">${new Date().toLocaleTimeString()}</span> ${steps[i]}`;
+                    div.style.color = i === steps.length - 1 ? "#00ffff" : "#fff";
+                    logBox.prepend(div);
+                    i++;
+                } else {
+                    clearInterval(interval);
+                    status.innerText = "ACTIVE";
+                    status.style.color = "#00ff41";
+                    status.style.animation = "none";
+                    btn.innerText = "SYSTEM ONLINE";
+                    btn.style.background = "#00ff41";
+                    btn.style.color = "black";
+                    
+                    // Shake effect
+                    document.body.style.transform = "translate(2px, 2px)";
+                    setTimeout(() => document.body.style.transform = "none", 200);
+                }
+            }, 800);
+        }
+    </script>
+</body>
+</html>
